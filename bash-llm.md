@@ -141,22 +141,57 @@ Every script in Stages 1–5 shares a consistent textbook screen layout:
 
 ---
 
-## 5. Pure-Bash Engineering Invariants & Verification
+### Stage 6 · [`06_bashvae.sh`](06_bashvae.sh) — 35→8→2→8→35 2D Latent-Space Autoencoder (645 params)
+- **Realistic analog:** Representation learning & generative latent spaces — compressing 35-pixel digits down to just **two numbers `(z0, z1)`** and decoding them back into 5×7 images.
+- **What you see on screen:**
+  - **14×22 2D Latent Space Map** plotting all 10 learned digit coordinates (`0–9`) plus a movable `┼` cursor.
+  - **Directional Autoencoder Tree** (`35px ─▶ ENC(35→8) ─▶ 2D LATENT ─▶ DEC(2→8→35)`), side-by-side Nearest Real Digit vs. **Live Continuous-Shaded Decoded Morph**, and the live **2×8 Numeric Decoder Matrix (`WD1`, `BD1`, `H_dec`)**.
+- **Verified CLI options:** `--pace SEC`, `--slow`, `--fast`, `--step`, `--epochs N`, `--demo`, `--manual`.
+- **Verified interactive keys:** `[WASD/Arrows]` walk `(z0, z1)` continuously · `[0-9]` jump to digit · `[m]` animated 14-step Auto-Morph Glide · `[f/g]` pace · `[r]` retrain · `[?]` manual · `[q]` quit.
 
-All five scripts strictly obey and are verified against these four rules:
+---
+
+### Stage 7 · [`07_bashrag.sh`](07_bashrag.sh) — 64D Pure-Bash Vector Embeddings & Mini-RAG Engine
+- **Realistic analog:** Semantic document search & Retrieval-Augmented Generation (RAG). Converts queries and documents via signed character 3-gram + word feature hashing into **64D Q10 unit vectors** (normalized with pure-Bash Newton integer square root `isqrt`), then ranks documents by exact Cosine Similarity `cos(q, d) = Σ q_k · d_k`.
+- **What you see on screen:**
+  - **Directional RAG Pipeline Tree** (`QUERY ─▶ 64D HASH+L2 ─▶ COSINE q·d ─▶ TOP-1`) + **Grounded Answer Box**.
+  - **Ranked Knowledge Base Retrieval Bars** (all 10 docs sorted live by Cosine score) and **Live 64D Cosine Dot-Product Matrix** showing the top-12 active dimensions (`q[k]`, `d[k]`, `q[k]·d[k]`) and the exact full 64D sum.
+- **Verified CLI options:** `--kb FILE` (`Title | Fact` per line), `--query TEXT`, `--demo`, `--manual`.
+- **Verified interactive keys:** `[/]` type custom query · `[1-5]` preset queries · `[j/k]` inspect any rank's dot product · `[a]` add a custom fact live · `[?]` manual · `[q]` quit.
+
+---
+
+### Stage 8 · [`08_bashchat.sh`](08_bashchat.sh) — Self-Trained Word-Attention Terminal Mini-Chat (~2,322 params)
+- **Realistic analog:** A self-trained word-level neural conversational model running and learning entirely inside Bash — combining tokenization, learned prompt self-attention pooling (`α%`), autoregressive word-by-word decoding, temperature Softmax, and live online Supervised Fine-Tuning (`/teach`).
+- **What you see on screen:**
+  - **Live Terminal Chat Transcript** + **Prompt Word Attention Spotlight** showing which words in your prompt drove the reply.
+  - **Directional Chat-LLM Pipeline DAG**, **Live Top-8 Next-Word Softmax Probabilities & Logits**, and **Live 8D `Prompt CTX` & `Hidden H` Numeric Tensors**.
+- **Verified CLI options:** `--data FILE` (`question => answer` pairs), `--load FILE`, `--temp Q10`, `--pace SEC`, `--slow`, `--fast`, `--step`, `--epochs N`, `--demo`, `--manual`.
+- **Verified interactive chat commands:** Type any message, `/teach Q => A` (live online SFT!), `/temp 0.35`, `/step`, `/save`, `/help`, `/quit`.
+- **Honest scope:** Trained on 10 starter dialogue pairs (+ whatever you `/teach` it). It demonstrates the real mechanics of chat LLMs transparently, not general-purpose world knowledge.
+
+---
+
+## 5. Roadmap: From Stage 8 Toward a Deeper Terminal LLM (Stages 9+)
+
+Because Bash 5.x executes ~300,000 Q10 integer ops/sec, pushing further means being strategic about *what runs at training time vs. inference time*:
+1. **Stage 9 — RAG-Grounded Terminal Chat (`07 + 08` fusion):** Run 64D cosine search over a local folder of `.md` notes and inject the top retrieved vector directly into Stage 8's decoder context.
+2. **Stage 10 — Pure-Bash BPE Subword Tokenizer + 2-Head Causal Attention:** Move beyond single-character (`04`) and whole-word (`08`) vocabularies to ~128 subword merges with two parallel attention heads.
+3. **Stage 11 — Pre-Trained Q8/Q10 Checkpoint Inference:** Train a 20k–50k parameter tiny Transformer offline, export its quantized weights as native `declare -p` Bash arrays, and stream coherent multi-sentence generation at ~1–3 tokens/sec in 100% pure Bash.
+
+---
+
+## 6. Pure-Bash Engineering Invariants & Verification
+
+All eight scripts strictly obey and are verified by [`test_all.sh`](test_all.sh) against these rules:
 
 1. **Zero external tools in code:** No `awk`, `bc`, `python3`, `jq`, `sleep`, `sort`, or `tr`.
-2. **Zero subshells (`$(...)`) in hot/render loops:** All formatting uses `printf -v`, pacing uses `read -rt "$PACE" <> <(:) || true`, and array lookups use flat 1D indexing (`A[r*W + c]`).
-3. **Unrolled inner dot products:** Replacing small inner `for` loops (`D=4`, `HID=6`, `IN=8`) with single Bash `(( ... ))` expressions gives a 3×–5× speedup.
-4. **Reproducible headless verification:** Run the full verification check anytime:
+2. **Zero subshells (`$(...)`) in hot/render loops:** All formatting uses `printf -v`, pacing uses `read -rt "$PACE" <> <(:) || true`, and matrices use flat 1D indexing (`A[r*W + c]`).
+3. **Unrolled inner dot products:** Replacing small inner loops (`D=4`, `HID=6`, `D=8`) with single Bash `(( ... ))` expressions gives a 3×–5× speedup.
+4. **Interactive launcher & automated test suite:**
    ```bash
-   cd /home/antigravity/bash-llm
-   for s in 01_bashnn.sh 02_bashocr.sh 03_bashseq.sh 04_bashlm.sh 05_bashbot.sh; do
-       bash -n "$s" && "./$s" --manual >/dev/null && echo "$s: syntax & manual OK"
-   done
-   ./01_bashnn.sh --circle --demo
-   ./02_bashocr.sh --demo
-   ./03_bashseq.sh --wave sine --demo
-   ./04_bashlm.sh --corpus names --demo
-   ./05_bashbot.sh --demo
+   ./bash-llm.sh          # Interactive menu for all 8 stages
+   ./test_all.sh          # Syntax, manual, & zero-subshell/zero-external-tool audit
+   ./test_all.sh --full   # Full audit + headless --demo run of every stage
    ```
+

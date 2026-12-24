@@ -1,0 +1,8 @@
+# Saved pure-Bash weight snapshots
+*.weights
+
+# Local temporary & OS files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
